@@ -117,6 +117,22 @@ type UserMessage struct {
 // MessageType implements the Message interface.
 func (m *UserMessage) MessageType() string { return "user" }
 
+// MessageOrigin preserves structural Codex event metadata across normalization.
+// Fields are copied only when present. EventType is the event name at the SDK
+// message-parser boundary, not a claim to contain the original JSON-RPC method.
+// Identifiers and status are backend-provided metadata; consumers must validate
+// them before publication. No event payload, arguments, result, or error text is
+// carried here. Origin is not a delivery acknowledgement or a completion signal.
+//
+//nolint:tagliatelle // JSON names follow the Codex event vocabulary.
+type MessageOrigin struct {
+	EventType string `json:"event_type"`
+	ItemType  string `json:"item_type,omitempty"`
+	ItemID    string `json:"item_id,omitempty"`
+	TurnID    string `json:"turn_id,omitempty"`
+	Status    string `json:"status,omitempty"`
+}
+
 // AssistantMessage represents a message from the agent.
 //
 //nolint:tagliatelle // CLI uses snake_case
@@ -126,6 +142,7 @@ type AssistantMessage struct {
 	Model           string                 `json:"model"`
 	ParentToolUseID *string                `json:"parent_tool_use_id,omitempty"`
 	Error           *AssistantMessageError `json:"error,omitempty"`
+	Origin          *MessageOrigin         `json:"origin,omitempty"`
 }
 
 // MessageType implements the Message interface.
@@ -163,13 +180,14 @@ func (m *SystemMessage) MessageType() string { return "system" }
 //
 //nolint:tagliatelle // CLI uses snake_case
 type ResultMessage struct {
-	Type             string  `json:"type"`
-	Subtype          string  `json:"subtype"`
-	IsError          bool    `json:"is_error"`
-	SessionID        string  `json:"session_id"`
-	Usage            *Usage  `json:"usage,omitempty"`
-	Result           *string `json:"result,omitempty"`
-	StructuredOutput any     `json:"structured_output,omitempty"`
+	Type             string         `json:"type"`
+	Subtype          string         `json:"subtype"`
+	IsError          bool           `json:"is_error"`
+	SessionID        string         `json:"session_id"`
+	Usage            *Usage         `json:"usage,omitempty"`
+	Result           *string        `json:"result,omitempty"`
+	StructuredOutput any            `json:"structured_output,omitempty"`
+	Origin           *MessageOrigin `json:"origin,omitempty"`
 }
 
 // MessageType implements the Message interface.

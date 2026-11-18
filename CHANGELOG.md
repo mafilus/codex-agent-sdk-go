@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Preserve structural item and turn provenance in optional `MessageOrigin`
+  fields on assistant and result messages, including unknown item type/ID and
+  native terminal status. Keep existing content, tool mapping and error
+  projection unchanged; do not copy raw event payloads into this metadata.
+
 ## v0.2.3 - 2026-11-05
 
 ### Integration tests and CI

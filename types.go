@@ -114,6 +114,10 @@ var NewUserMessageContentBlocks = message.NewUserMessageContentBlocks
 // AssistantMessage represents a message from the agent.
 type AssistantMessage = message.AssistantMessage
 
+// MessageOrigin is structural Codex event metadata retained after normalization.
+// It contains no raw event payload and does not attest transport delivery.
+type MessageOrigin = message.MessageOrigin
+
 // AssistantMessageError represents error types from the assistant.
 type AssistantMessageError = message.AssistantMessageError
 

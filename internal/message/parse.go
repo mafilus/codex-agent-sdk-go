@@ -118,13 +118,21 @@ func parseCodexItemEvent(log *slog.Logger, data map[string]any) (Message, error)
 		}, nil
 	}
 
-	return convertCodexItem(event.Item, event.Type), nil
+	msg := convertCodexItem(event.Item, event.Type)
+	msg.Origin.TurnID, _ = data["turn_id"].(string)
+	return msg, nil
 }
 
 // convertCodexItem converts a single Codex item to an AssistantMessage.
 func convertCodexItem(item *CodexItem, eventType EventType) *AssistantMessage {
 	msg := &AssistantMessage{
 		Type: "assistant",
+		Origin: &MessageOrigin{
+			EventType: string(eventType),
+			ItemType:  string(item.Type),
+			ItemID:    item.ID,
+			Status:    item.Status,
+		},
 	}
 
 	switch item.Type {
@@ -248,6 +256,7 @@ func parseCodexTurnCompleted(data map[string]any) (*ResultMessage, error) {
 	result := &ResultMessage{
 		Type:    "result",
 		Subtype: "success",
+		Origin:  codexTurnOrigin(data, EventTurnCompleted),
 	}
 
 	if v, ok := data["is_error"].(bool); ok {
@@ -325,6 +334,7 @@ func parseCodexTurnFailed(data map[string]any) (*ResultMessage, error) {
 		Type:    "result",
 		Subtype: "error",
 		IsError: true,
+		Origin:  codexTurnOrigin(data, EventTurnFailed),
 	}
 
 	if errorData, ok := data["error"].(map[string]any); ok {
@@ -334,6 +344,13 @@ func parseCodexTurnFailed(data map[string]any) (*ResultMessage, error) {
 	}
 
 	return result, nil
+}
+
+func codexTurnOrigin(data map[string]any, eventType EventType) *MessageOrigin {
+	origin := &MessageOrigin{EventType: string(eventType)}
+	origin.TurnID, _ = data["turn_id"].(string)
+	origin.Status, _ = data["status"].(string)
+	return origin
 }
 
 // parseUserMessage parses a UserMessage from raw JSON.

@@ -248,6 +248,18 @@ if err != nil {
 - Message types: `AssistantMessage`, `UserMessage`, `SystemMessage`, `ResultMessage`, `StreamEvent`
 - Content blocks: `TextBlock`, `ThinkingBlock`, `ToolUseBlock`, `ToolResultBlock`
 
+`AssistantMessage.Origin` and `ResultMessage.Origin` optionally retain structural
+Codex event metadata after normalization: `EventType`, `ItemType`, `ItemID`,
+`TurnID`, and `Status`. Fields are copied only when present; legacy messages
+without that provenance omit `origin` in JSON. An unknown item retains its
+existing text content and its type/ID without becoming an invented tool call.
+
+This origin describes the event at the SDK message-parser boundary, which may
+already use a normalized event/type name. It contains no event payload,
+arguments, result, or error text. Backend-provided identifiers must be validated
+before publication. Origin is neither a delivery acknowledgement nor proof of
+process closure, complete CLI coverage, or model-visible tool availability.
+
 ### Stream helpers
 
 | Helper | Description |
