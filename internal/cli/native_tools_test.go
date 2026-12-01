@@ -24,7 +24,7 @@ func TestNativeToolVersionCannotBeSkipped(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("POSIX version fixture")
 	}
-	for _, version := range []string{"0.103.0", "0.170.0", "0.171.0", "0.172.0", "unparseable"} {
+	for _, version := range []string{"0.103.0", "0.170.0", "0.171.0", "0.172.0", "unparsable"} {
 		t.Run(version, func(t *testing.T) {
 			binary := filepath.Join(t.TempDir(), "codex")
 			require.NoError(t, os.WriteFile(binary, []byte(fmt.Sprintf("#!/bin/sh\nprintf 'codex-cli %s\\n'\n", version)), 0o700))
