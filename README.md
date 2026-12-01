@@ -12,6 +12,8 @@ It provides:
 - Go 1.26+
 - [Codex CLI](https://github.com/openai/codex) v0.103.0+ in `PATH`
 
+Individual native-tool disable controls require Codex CLI v0.171.0+.
+
 Compatibility constants are defined in `version.go`:
 
 - `Version`
@@ -22,7 +24,7 @@ Compatibility constants are defined in `version.go`:
 This project is a fork with module path `github.com/mafilus/codex-agent-sdk-go`.
 
 ```bash
-go get github.com/mafilus/codex-agent-sdk-go@main
+go get github.com/mafilus/codex-agent-sdk-go@v0.3.0
 ```
 
 For local development, use a replacement in the consuming project's `go.mod`

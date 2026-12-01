@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## v0.3.0 - 2026-12-01
+
+### Tool controls
+
 - Add `WithDisabledNativeTools` for individual backend-native disable switches,
   including shell, image viewing, web search, planning, user input, permissions,
   agents, image generation, sleep, plugin suggestions, context windows, deferred
@@ -27,10 +31,34 @@
 - Use `app-server --listen stdio://`, supported by the minimum CLI version,
   instead of the newer `--stdio` alias.
 
+### Message provenance
+
 - Preserve structural item and turn provenance in optional `MessageOrigin`
   fields on assistant and result messages, including unknown item type/ID and
   native terminal status. Keep existing content, tool mapping and error
   projection unchanged; do not copy raw event payloads into this metadata.
+
+### Validation and compatibility
+
+- The general CLI minimum remains 0.103.0. Individual native-tool disable
+  controls require 0.171.0+ and enforce that check even when ordinary version
+  checks are skipped. The global `WithToolAllowlist` policy remains unsupported
+  and rejects startup; this release does not claim universal tool disablement.
+- The implementation passed the complete default offline suite with the race
+  detector and lint. Controlled CLI checks exercised SDK/MCP filtering with
+  Codex 0.103.0 and 0.171.0, and native disablement with Codex 0.171.0. Fourteen
+  native tools were disabled individually and unsolicited calls rejected;
+  combined controls also completed through Query and QueryStream.
+- CLI qualification used isolated homes/workspaces and a loopback Responses
+  fixture, without credentials or a real model. It does not qualify every model
+  catalog, hosted provider, plugin or native runtime. See
+  [native control verification](docs/native-tool-controls.md#verification).
+
+Update with:
+
+```sh
+go get github.com/mafilus/codex-agent-sdk-go@v0.3.0
+```
 
 ## v0.2.3 - 2026-11-05
 
