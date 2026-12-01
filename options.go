@@ -2,6 +2,7 @@ package codexsdk
 
 import (
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/mafilus/codex-agent-sdk-go/internal/config"
@@ -121,8 +122,86 @@ func WithMCPServers(servers map[string]MCPServerConfig) Option {
 
 // ===== Tools =====
 
-// WithTools specifies which tools are available.
-// Accepts ToolsList (tool names) or *ToolsPreset.
+// WithDisabledNativeTools disables named native tools using backend configuration.
+// Names are exact and case-sensitive. Family switches also remove related tools:
+// e.g. disabling exec_command removes write_stdin and other native shell aliases.
+// Supported families include shell, view_image, web_search, update_plan,
+// request_user_input, request_permissions, multi_agent, image_generation, sleep,
+// request_plugin_install, new_context, wait_for_environment and goals.
+// See README.md for aliases, configuration keys and remaining unsupported tools.
+// An empty list does nothing. Requires Codex CLI 0.171.0+ and the built-in
+// app-server transport; unsupported tools or versions return ErrUnsupportedOption.
+// This does not disable SDK/MCP tools, and is not a global tool allowlist.
+func WithDisabledNativeTools(names ...string) Option {
+	names = slices.Clone(names)
+	return func(o *CodexAgentOptions) {
+		o.DisabledNativeTools = slices.Clone(names)
+	}
+}
+
+// WithToolAllowlist requests an exact availability allowlist over ALL tools,
+// including native Codex tools, SDK tools, MCP, plugins and hosted tools.
+// Calling it without names permits no tools, including planning tools.
+//
+// The current CLI protocol does not expose the engine's global tool policy.
+// Consequently, Query, QueryStream and Client.Start return ErrUnsupportedOption
+// before starting any transport or process when this option is set. Custom
+// transports, permission callbacks and sandbox settings cannot bypass this check.
+// This option is a fail-closed guard, not a working tool-free inference mode.
+func WithToolAllowlist(names ...string) Option {
+	names = append([]string{}, names...)
+	return func(o *CodexAgentOptions) {
+		o.ToolAllowlist = append([]string{}, names...)
+	}
+}
+
+// WithSDKToolAllowlist restricts SDK dynamic tools to exact names. Calling it
+// without names disables all SDK tools. Omit it to preserve existing behavior.
+// Requires a new session. This filters advertisement and dispatch, independently
+// of permission callbacks and WithAllowedTools. It does not control native Codex
+// tools or MCP tools.
+func WithSDKToolAllowlist(names ...string) Option {
+	names = append([]string{}, names...)
+	return func(o *CodexAgentOptions) {
+		o.SDKToolAllowlist = append([]string{}, names...)
+	}
+}
+
+// WithMCPServerAllowlist restricts configured MCP servers to exact configuration
+// keys, including servers inherited from Codex configuration. Calling it without
+// names disables all configured MCP servers. Applies to in-process and external
+// servers. Requires a new session and the built-in app-server transport; native
+// tools and plugins that independently supply tools are outside this policy.
+func WithMCPServerAllowlist(names ...string) Option {
+	names = append([]string{}, names...)
+	return func(o *CodexAgentOptions) {
+		o.MCPServerAllowlist = append([]string{}, names...)
+	}
+}
+
+// WithMCPToolAllowlist restricts MCP tools by exact server configuration key and
+// exact tool name. An empty map disables all configured MCP servers; absent
+// servers or empty lists disable that server. Intersects WithMCPServerAllowlist
+// when both are set. Permitted servers may still expose MCP resources.
+// Requires a new session and the built-in app-server transport.
+// The input map is copied.
+func WithMCPToolAllowlist(tools map[string][]string) Option {
+	snapshot := make(map[string][]string, len(tools))
+	for server, names := range tools {
+		snapshot[server] = slices.Clone(names)
+	}
+	return func(o *CodexAgentOptions) {
+		o.MCPToolAllowlist = make(map[string][]string, len(snapshot))
+		for server, names := range snapshot {
+			o.MCPToolAllowlist[server] = slices.Clone(names)
+		}
+	}
+}
+
+// WithTools configures legacy permission emulation. It does not remove native
+// Codex tools or guarantee that they cannot execute. Accepts ToolsList (tool
+// names) or *ToolsPreset. Use WithToolAllowlist to request a global availability
+// guarantee; unsupported backends then refuse startup.
 func WithTools(tools config.ToolsConfig) Option {
 	return func(o *CodexAgentOptions) {
 		o.Tools = tools

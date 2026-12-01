@@ -154,7 +154,7 @@ func BuildExecArgs(prompt string, options *config.Options) []string {
 	}
 
 	// MCP server configs serialized as -c flags.
-	args = append(args, serializeMCPServerConfigArgs(options.MCPServers)...)
+	args = append(args, serializeMCPServerConfigArgs(config.FilterMCPServers(options))...)
 
 	if options.OutputSchema != "" {
 		args = append(args, "--output-schema", options.OutputSchema)
@@ -177,10 +177,11 @@ func BuildExecArgs(prompt string, options *config.Options) []string {
 
 // BuildAppServerArgs constructs the CLI argument list for `codex app-server`.
 func BuildAppServerArgs(options *config.Options) []string {
-	args := []string{"app-server", "--stdio"}
+	// --listen is supported by the minimum CLI; --stdio is a newer alias.
+	args := []string{"app-server", "--listen", "stdio://"}
 
 	if options != nil {
-		args = append(args, serializeMCPServerConfigArgs(options.MCPServers)...)
+		args = append(args, serializeMCPServerConfigArgs(config.FilterMCPServers(options))...)
 	}
 
 	return args

@@ -4,11 +4,30 @@
 // Codex CLI tool. It supports both one-shot queries and interactive multi-turn
 // conversations.
 //
+// WithToolAllowlist requests a global availability policy over ALL tools. No
+// current CLI backend exposes the required engine policy, so setting this option
+// returns ErrUnsupportedOption before any transport/process starts, including
+// when requesting an empty list. This does not provide a universal tool-free
+// inference mode.
+//
+// WithDisabledNativeTools disables named native tools/families through real
+// backend configuration switches. It requires CLI 0.171.0+ and rejects names
+// without a supported switch, including apply_patch. This is separate from the
+// unsupported global policy. See docs/native-tool-controls.md for exact scope.
+//
+// WithSDKToolAllowlist, WithMCPServerAllowlist and WithMCPToolAllowlist restrict
+// availability of SDK dynamic tools and configured MCP servers/tools. Empty
+// lists disable everything in their scope; omitting the options preserves the
+// CLI defaults. Policies require a new session; restored sessions are rejected.
+// Native Codex tools are outside these policies. MCP policies
+// require the built-in app-server transport and inspect inherited configuration
+// before thread creation. See README.md for transport and status-query limits.
+//
 // For channel-backed streaming input that may remain idle, use
 // MessagesFromChannelContext with the query context, and cancel it on early
 // exit. Custom input iterators must release their own blocking operations.
 //
-// Stateful clients own the effective app-server --stdio process. The optional
+// Stateful clients own the effective app-server --listen stdio:// process. The optional
 // ProcessLifecycleProvider capability exposes OS termination separately from
 // stdout reader completion and model results, without extending Client or
 // breaking custom transports. Wait observes an immutable process result;

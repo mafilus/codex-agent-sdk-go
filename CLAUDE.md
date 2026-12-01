@@ -19,7 +19,7 @@ Shared repository instructions for coding agents.
 - Lifecycle helper: `WithClient(ctx, fn, opts...)`
 - Session metadata: `StatSession(ctx, sessionID, opts...)`
 - Optional process lifecycle: `Client.(ProcessLifecycleProvider)` after Start;
-  SDK owns one app-server --stdio process and one OS Wait. See README.md and
+  SDK owns one app-server --listen stdio:// process and one OS Wait. See README.md and
   the public ProcessLifecycle API documentation.
 - Cancellable channel input: `MessagesFromChannelContext(ctx, input)`; cancel
   the producer context when leaving a query early.
@@ -42,6 +42,22 @@ golangci-lint run
 - `QueryStream(...)` uses app-server semantics unless a custom transport is injected with `WithTransport(...)`.
 - `Client.Start(...)` uses app-server transport semantics.
 - Backend option capability policy lives in `internal/config/capability.go`.
+- Individual native controls (`WithDisabledNativeTools`) use only exposed stock
+  CLI switches. Do not patch/fork Codex for this task. Check CLI 0.171.0+ even if
+  ordinary version checks are skipped; reject unknown switches, conflicting
+  managed requirements and custom transports. Source mapping and bounded runtime
+  qualification are in `docs/native-tool-controls.md`.
+- Global availability (`WithToolAllowlist`) is unsupported by the current CLI
+  protocol and MUST reject before any transport/process starts, even with custom
+  transports or bypass permissions. Never substitute scoped filters, callbacks,
+  prompts or sandbox settings for a global guarantee. See
+  `docs/global-tool-policy.md` for the engine blocker and acceptance criteria.
+- Availability allowlists (`WithSDKToolAllowlist`, `WithMCPServerAllowlist`,
+  `WithMCPToolAllowlist`) cover SDK tools and configured MCP servers/tools, not
+  native Codex tools. Empty policies deny everything in their scope. Availability
+  policies require a new session. MCP policies inspect effective configuration
+  before thread creation and reject custom transports, late server/profile
+  overrides and global MCP status snapshots.
 
 ### Boundaries
 

@@ -31,8 +31,9 @@ type appServerRPC interface {
 // used by Controller/Session to the JSON-RPC 2.0 protocol spoken by
 // codex app-server. It implements config.Transport.
 type AppServerAdapter struct {
-	log   *slog.Logger
-	inner appServerRPC
+	log     *slog.Logger
+	inner   appServerRPC
+	options *config.Options
 
 	messages chan map[string]any
 	errs     chan error
@@ -82,6 +83,7 @@ func NewAppServerAdapter(
 	return &AppServerAdapter{
 		log:                    log.With(slog.String("component", "appserver_adapter")),
 		inner:                  NewAppServerTransport(log, opts),
+		options:                opts,
 		messages:               make(chan map[string]any, 128),
 		errs:                   make(chan error, 4),
 		done:                   make(chan struct{}),
@@ -213,6 +215,14 @@ func (a *AppServerAdapter) handleInitialize(
 	if err != nil {
 		a.injectErrorControlResponse(requestID, err.Error())
 
+		return nil
+	}
+	if err = a.applyMCPAllowlists(ctx, params); err != nil {
+		a.injectErrorControlResponse(requestID, err.Error())
+		return nil
+	}
+	if err = a.applyNativeToolControls(ctx, params); err != nil {
+		a.injectErrorControlResponse(requestID, err.Error())
 		return nil
 	}
 
@@ -518,6 +528,13 @@ func (a *AppServerAdapter) handleSetModel(
 }
 
 func (a *AppServerAdapter) handleMCPStatus(ctx context.Context, requestID string) error {
+	if a.options != nil && (a.options.MCPServerAllowlist != nil || a.options.MCPToolAllowlist != nil) {
+		// On the minimum supported CLI this RPC creates a separate MCP snapshot
+		// from process-wide configuration, ignoring thread/start overrides. It
+		// can start excluded servers, so never issue it under an allowlist.
+		a.injectErrorControlResponse(requestID, "MCP status is unsupported with MCP allowlists: the CLI status RPC may start servers outside the thread policy")
+		return nil
+	}
 	resp, err := a.inner.SendRequest(ctx, "mcpServerStatus/list", map[string]any{})
 	if err != nil {
 		a.injectErrorControlResponse(requestID, fmt.Sprintf("mcpServerStatus/list RPC: %v", err))

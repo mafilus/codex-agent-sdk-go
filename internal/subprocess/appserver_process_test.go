@@ -26,7 +26,7 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 func runProcessFixture(mode string) int {
-	if len(os.Args) != 3 || os.Args[1] != "app-server" || os.Args[2] != "--stdio" {
+	if len(os.Args) != 4 || os.Args[1] != "app-server" || os.Args[2] != "--listen" || os.Args[3] != "stdio://" {
 		return 93
 	}
 	scanner := bufio.NewScanner(os.Stdin)

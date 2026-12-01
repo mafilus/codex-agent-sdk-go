@@ -107,6 +107,31 @@ type Options struct {
 	// dispatched via item/tool/call RPC using plain tool names.
 	SDKTools []*DynamicTool
 
+	// ToolAllowlist is an exact availability policy over ALL tools, including
+	// native Codex tools, SDK tools, MCP, plugins and hosted tools. Nil leaves
+	// this policy unset; an empty non-nil slice permits no tools.
+	// Current built-in CLI backends cannot enforce it and must reject startup.
+	ToolAllowlist []string
+
+	// DisabledNativeTools names native tools or families to disable through
+	// Codex configuration. Unsupported names fail validation. Requires the
+	// built-in app-server transport and Codex CLI 0.171.0 or later.
+	DisabledNativeTools []string
+
+	// SDKToolAllowlist restricts SDK dynamic tools by exact name.
+	// Nil preserves existing behavior; a non-nil empty slice disables all SDK tools.
+	// Native Codex tools are outside this policy.
+	SDKToolAllowlist []string
+
+	// MCPServerAllowlist restricts SDK and configured external MCP servers by exact
+	// configuration key, including inherited Codex configuration. Nil is unrestricted;
+	// a non-nil empty slice disables all configured MCP servers.
+	MCPServerAllowlist []string
+
+	// MCPToolAllowlist restricts MCP tools by server key and exact tool name.
+	// Nil is unrestricted. Missing servers and empty tool lists disable that server.
+	MCPToolAllowlist map[string][]string
+
 	// CanUseTool is called before each tool use for permission checking.
 	// Permission callback invoked when CLI sends can_use_tool requests via protocol.
 	CanUseTool permission.Callback

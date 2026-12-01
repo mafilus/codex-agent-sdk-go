@@ -69,6 +69,10 @@ func NewAppServerTransport(log *slog.Logger, opts *config.Options) *AppServerTra
 // Start discovers the Codex CLI binary, spawns the app-server subprocess,
 // and performs the initialize handshake.
 func (t *AppServerTransport) Start(ctx context.Context) error {
+	nativeArgs, err := cli.BuildNativeToolArgs(t.opts)
+	if err != nil {
+		return err
+	}
 	discoverer := cli.NewDiscoverer(&cli.Config{
 		CliPath:          t.opts.CliPath,
 		SkipVersionCheck: t.opts.SkipVersionCheck,
@@ -79,8 +83,11 @@ func (t *AppServerTransport) Start(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	if err = cli.ValidateNativeToolVersion(ctx, path, t.opts); err != nil {
+		return err
+	}
 
-	args := cli.BuildAppServerArgs(t.opts)
+	args := append(cli.BuildAppServerArgs(t.opts), nativeArgs...)
 
 	t.log.InfoContext(ctx, "starting codex app-server",
 		slog.String("path", path),

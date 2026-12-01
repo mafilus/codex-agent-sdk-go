@@ -74,7 +74,7 @@ func (s *Session) RegisterMCPServers() {
 		return
 	}
 
-	for serverKey, serverConfig := range s.options.MCPServers {
+	for serverKey, serverConfig := range config.FilterMCPServers(s.options) {
 		if serverConfig == nil {
 			continue
 		}
@@ -104,7 +104,7 @@ func (s *Session) RegisterDynamicTools() {
 		return
 	}
 
-	for _, tool := range s.options.SDKTools {
+	for _, tool := range config.FilterSDKTools(s.options) {
 		s.sdkDynamicTools[tool.Name] = tool
 		s.log.Debug("registered dynamic tool", slog.String("tool", tool.Name))
 	}
@@ -204,11 +204,11 @@ func (s *Session) buildInitializePayload() map[string]any {
 		payload["addDirs"] = s.options.AddDirs
 	}
 
-	if servers := serializeMCPServers(s.options.MCPServers); len(servers) > 0 {
+	if servers := serializeMCPServers(config.FilterMCPServers(s.options)); len(servers) > 0 {
 		payload["mcpServers"] = servers
 	}
 
-	dynamicTools := serializeDynamicTools(s.options.SDKTools)
+	dynamicTools := serializeDynamicTools(config.FilterSDKTools(s.options))
 	s.sdkMcpToolBindings = make(map[string]mcpToolBinding)
 	names := make(map[string]bool, len(dynamicTools))
 	for _, tool := range dynamicTools {
@@ -225,6 +225,9 @@ func (s *Session) buildInitializePayload() map[string]any {
 		})
 		for _, tool := range tools {
 			toolName, _ := tool["name"].(string)
+			if !config.MCPToolAllowed(s.options, serverName, toolName) {
+				continue
+			}
 			base := "sdk_mcp__" + serverName + "__" + toolName
 			name := base
 			for suffix := 2; names[name]; suffix++ {
@@ -430,6 +433,7 @@ func (s *Session) NeedsInitialization() bool {
 	}
 
 	return s.options.CanUseTool != nil ||
+		s.options.SDKToolAllowlist != nil ||
 		s.options.OnUserInput != nil ||
 		len(s.sdkMcpServers) > 0 ||
 		len(s.sdkDynamicTools) > 0
@@ -474,6 +478,9 @@ func (s *Session) HandleDynamicToolCall(
 
 	// Try plain name lookup in dynamic tools first.
 	if tool, ok := s.sdkDynamicTools[toolFullName]; ok {
+		if !config.SDKToolAllowed(s.options, toolFullName) {
+			return deniedToolResponse("SDK tool is excluded by the allowlist"), nil
+		}
 		updated, denied, err := s.authorizeToolCall(ctx, toolFullName, arguments)
 		if err != nil {
 			return nil, err
@@ -503,6 +510,9 @@ func (s *Session) HandleDynamicToolCall(
 	}
 
 	server, exists := s.sdkMcpServers[serverName]
+	if !config.MCPToolAllowed(s.options, serverName, toolName) {
+		return deniedToolResponse("MCP tool is excluded by the allowlist"), nil
+	}
 	if !exists {
 		return map[string]any{
 			"success": false,

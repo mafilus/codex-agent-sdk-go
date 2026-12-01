@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	sdkerrors "github.com/mafilus/codex-agent-sdk-go/internal/errors"
 	"github.com/mafilus/codex-agent-sdk-go/internal/permission"
 )
 
@@ -32,6 +33,27 @@ func toolSet(names []string) map[string]struct{} {
 func ConfigureToolPermissionPolicy(opts *Options) error {
 	if opts == nil {
 		return nil
+	}
+	if opts.ToolAllowlist != nil {
+		// Native and hosted tools execute within the engine without mandatory
+		// SDK callbacks. A permission callback or a partial feature-flag list
+		// cannot establish a global policy. Never start a transport and hope the
+		// engine honors an unknown field: app-server silently ignores them.
+		return fmt.Errorf("%w: ToolAllowlist requires an engine-enforced global tool policy; the current Codex app-server protocol does not expose it; no transport or model request was started", sdkerrors.ErrUnsupportedOption)
+	}
+	if err := ValidateNativeToolOptions(opts); err != nil {
+		return err
+	}
+	if (opts.SDKToolAllowlist != nil || opts.MCPServerAllowlist != nil || opts.MCPToolAllowlist != nil) &&
+		(opts.Resume != "" || opts.ContinueConversation || opts.ForkSession) {
+		// Codex can restore dynamic tool definitions from persisted history, and
+		// resume/fork do not accept replacement definitions on the minimum CLI.
+		return fmt.Errorf("%w: availability allowlists require a new session; resumed or forked sessions may restore excluded tool definitions", sdkerrors.ErrUnsupportedOption)
+	}
+	// A custom transport cannot enforce policy over external or inherited MCP
+	// servers. Reject this combination before it can start any process.
+	if opts.Transport != nil && (opts.MCPServerAllowlist != nil || opts.MCPToolAllowlist != nil) {
+		return fmt.Errorf("%w: MCP allowlists require the built-in app-server transport", sdkerrors.ErrUnsupportedOption)
 	}
 
 	if opts.CanUseTool != nil && opts.PermissionPromptToolName != "" {

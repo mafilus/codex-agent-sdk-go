@@ -57,6 +57,17 @@ var optionCapabilities = []OptionCapability{
 	{Field: "Effort", OptionName: "WithEffort", Exec: SupportUnsupported, AppServer: SupportSupported},
 	{Field: "MCPServers", OptionName: "WithMCPServers", Exec: SupportSupported, AppServer: SupportSupported},
 	{Field: "SDKTools", OptionName: "WithSDKTools", Exec: SupportUnsupported, AppServer: SupportSupported},
+	{
+		Field: "DisabledNativeTools", OptionName: "WithDisabledNativeTools", Exec: SupportUnsupported, AppServer: SupportSupported,
+		Notes: "requires backend configuration switches from Codex CLI 0.171.0+; version check cannot be skipped",
+	},
+	{
+		Field: "ToolAllowlist", OptionName: "WithToolAllowlist", Exec: SupportUnsupported, AppServer: SupportUnsupported,
+		Notes: "global engine-enforced tool policy is not exposed by the CLI protocol; startup is rejected before transport access",
+	},
+	{Field: "SDKToolAllowlist", OptionName: "WithSDKToolAllowlist", Exec: SupportUnsupported, AppServer: SupportSupported},
+	{Field: "MCPServerAllowlist", OptionName: "WithMCPServerAllowlist", Exec: SupportUnsupported, AppServer: SupportSupported},
+	{Field: "MCPToolAllowlist", OptionName: "WithMCPToolAllowlist", Exec: SupportUnsupported, AppServer: SupportSupported},
 	{Field: "CanUseTool", OptionName: "WithCanUseTool", Exec: SupportUnsupported, AppServer: SupportSupported},
 	{Field: "OnUserInput", OptionName: "WithOnUserInput", Exec: SupportUnsupported, AppServer: SupportSupported},
 	{
@@ -156,6 +167,11 @@ func EnabledOptionFields(opts *Options) map[string]bool {
 	set("Effort", opts.Effort != nil)
 	set("MCPServers", len(opts.MCPServers) > 0)
 	set("SDKTools", len(opts.SDKTools) > 0)
+	set("DisabledNativeTools", len(opts.DisabledNativeTools) > 0)
+	set("ToolAllowlist", opts.ToolAllowlist != nil)
+	set("SDKToolAllowlist", opts.SDKToolAllowlist != nil)
+	set("MCPServerAllowlist", opts.MCPServerAllowlist != nil)
+	set("MCPToolAllowlist", opts.MCPToolAllowlist != nil)
 	set("CanUseTool", opts.CanUseTool != nil)
 	set("OnUserInput", opts.OnUserInput != nil)
 	set("Tools", opts.Tools != nil)

@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+- Add `WithDisabledNativeTools` for individual backend-native disable switches,
+  including shell, image viewing, web search, planning, user input, permissions,
+  agents, image generation, sleep, plugin suggestions, context windows, deferred
+  environment waiting and goals. Enforce CLI 0.171.0+, reject unsupported names
+  and conflicting managed requirements, and clamp process/thread configuration
+  overrides. No engine patch or permission-callback substitute is used.
+
+- Add `WithToolAllowlist` as a fail-closed global policy request: all current
+  backends and custom transports reject it with `ErrUnsupportedOption` before
+  startup. An empty list means no tools, including native and planning tools;
+  there are no exceptions or partial fallbacks. Tool-free inference remains
+  blocked on exposing the engine's immutable global policy through app-server.
+  Correct the documentation to distinguish this blocker from scoped filtering.
+
+- Add exact availability allowlists for SDK dynamic tools, configured MCP
+  servers and per-server MCP tools. Empty policies disable their entire scope;
+  filters apply to advertisement and dispatch, and excluded inherited external
+  servers are disabled before thread creation. MCP policies fail closed on
+  configuration inspection errors and reject custom transports, late
+  server/profile overrides and the global MCP status RPC. Native Codex tools
+  and independently supplied plugin/app tools are outside these policies.
+  Restored sessions are rejected because the CLI may reload persisted tools.
+- Use `app-server --listen stdio://`, supported by the minimum CLI version,
+  instead of the newer `--stdio` alias.
+
 - Preserve structural item and turn provenance in optional `MessageOrigin`
   fields on assistant and result messages, including unknown item type/ID and
   native terminal status. Keep existing content, tool mapping and error
