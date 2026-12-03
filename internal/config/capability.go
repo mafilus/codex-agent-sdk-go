@@ -56,6 +56,7 @@ var optionCapabilities = []OptionCapability{
 	},
 	{Field: "Effort", OptionName: "WithEffort", Exec: SupportUnsupported, AppServer: SupportSupported},
 	{Field: "MCPServers", OptionName: "WithMCPServers", Exec: SupportSupported, AppServer: SupportSupported},
+	{Field: "ExclusiveSDKTools", OptionName: "WithExclusiveSDKTools", Exec: SupportUnsupported, AppServer: SupportSupported},
 	{Field: "SDKTools", OptionName: "WithSDKTools", Exec: SupportUnsupported, AppServer: SupportSupported},
 	{Field: "CanUseTool", OptionName: "WithCanUseTool", Exec: SupportUnsupported, AppServer: SupportSupported},
 	{Field: "OnUserInput", OptionName: "WithOnUserInput", Exec: SupportUnsupported, AppServer: SupportSupported},
@@ -156,6 +157,7 @@ func EnabledOptionFields(opts *Options) map[string]bool {
 	set("Effort", opts.Effort != nil)
 	set("MCPServers", len(opts.MCPServers) > 0)
 	set("SDKTools", len(opts.SDKTools) > 0)
+	set("ExclusiveSDKTools", opts.ExclusiveSDKTools)
 	set("CanUseTool", opts.CanUseTool != nil)
 	set("OnUserInput", opts.OnUserInput != nil)
 	set("Tools", opts.Tools != nil)

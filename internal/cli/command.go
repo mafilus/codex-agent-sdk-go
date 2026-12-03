@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"sort"
@@ -181,6 +182,19 @@ func BuildAppServerArgs(options *config.Options) []string {
 
 	if options != nil {
 		args = append(args, serializeMCPServerConfigArgs(options.MCPServers)...)
+		if options.ExclusiveSDKTools {
+			policy := config.ExclusiveSDKToolsConfig()
+			keys := make([]string, 0, len(policy))
+			for key := range policy {
+				keys = append(keys, key)
+			}
+			sort.Strings(keys)
+			for _, key := range keys {
+				value, _ := json.Marshal(policy[key])
+				args = append(args, "-c", key+"="+string(value))
+			}
+		}
+
 	}
 
 	return args

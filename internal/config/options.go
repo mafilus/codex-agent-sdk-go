@@ -107,6 +107,10 @@ type Options struct {
 	// dispatched via item/tool/call RPC using plain tool names.
 	SDKTools []*DynamicTool
 
+	// ExclusiveSDKTools exposes only registered dynamic SDK tools. It requires
+	// a Codex app-server supporting thread/start.environments (qualified release 0.146.1).
+	ExclusiveSDKTools bool
+
 	// CanUseTool is called before each tool use for permission checking.
 	// Permission callback invoked when CLI sends can_use_tool requests via protocol.
 	CanUseTool permission.Callback

@@ -42,6 +42,7 @@ type AppServerAdapter struct {
 	threadID string
 	turnID   string
 
+	environmentsOverride      []any
 	modelOverride             *string
 	approvalPolicyOverride    *string
 	sandboxPolicyOverride     map[string]any
@@ -216,6 +217,42 @@ func (a *AppServerAdapter) handleInitialize(
 		return nil
 	}
 
+	if exclusive, _ := requestData["exclusiveSDKTools"].(bool); exclusive {
+		readParams := map[string]any{"includeLayers": false}
+		if cwd, ok := params["cwd"]; ok {
+			readParams["cwd"] = cwd
+		}
+		effective, readErr := a.inner.SendRequest(ctx, "config/read", readParams)
+		if readErr != nil {
+			a.injectErrorControlResponse(requestID, "cannot establish exclusive SDK tool configuration")
+			return nil
+		}
+		var result struct {
+			Config map[string]json.RawMessage `json:"config"`
+		}
+		if effective == nil || json.Unmarshal(effective.Result, &result) != nil || result.Config == nil {
+			a.injectErrorControlResponse(requestID, "invalid exclusive SDK tool configuration")
+			return nil
+		}
+		var servers map[string]json.RawMessage
+		if raw, ok := result.Config["mcp_servers"]; ok && string(raw) != "null" {
+			if json.Unmarshal(raw, &servers) != nil {
+				a.injectErrorControlResponse(requestID, "invalid inherited MCP configuration")
+				return nil
+			}
+		}
+		disabled := make(map[string]any, len(servers))
+		for name := range servers {
+			disabled[name] = map[string]any{"enabled": false}
+		}
+		cfg, _ := params["config"].(map[string]any)
+		if cfg == nil {
+			cfg = make(map[string]any)
+			params["config"] = cfg
+		}
+		cfg["mcp_servers"] = disabled
+	}
+
 	resp, err := a.inner.SendRequest(ctx, method, params)
 	if err != nil {
 		a.injectErrorControlResponse(requestID, fmt.Sprintf("%s RPC: %v", method, err))
@@ -256,6 +293,7 @@ func (a *AppServerAdapter) handleInitialize(
 	}
 
 	a.mu.Lock()
+	a.environmentsOverride, _ = params["environments"].([]any)
 	a.effortOverride = turnOverrides.effort
 	a.outputSchemaOverride = cloneAnyValue(turnOverrides.outputSchema)
 	a.collaborationModeOverride = cloneAnyMap(turnOverrides.collaborationMode)
@@ -348,6 +386,7 @@ func buildInitializeRPC(
 		"addDirs",
 		"mcpServers",
 		"dynamicTools",
+		"environments",
 		"permissionPromptToolName",
 	}
 	for _, key := range passthroughKeys {
@@ -757,6 +796,7 @@ func (a *AppServerAdapter) handleUserMessage(
 
 	a.mu.Lock()
 	threadID := a.threadID
+	environmentsOverride := a.environmentsOverride
 	modelOverride := a.modelOverride
 	approvalPolicyOverride := a.approvalPolicyOverride
 	sandboxPolicyOverride := cloneAnyMap(a.sandboxPolicyOverride)
@@ -771,6 +811,10 @@ func (a *AppServerAdapter) handleUserMessage(
 
 	if threadID != "" {
 		params["threadId"] = threadID
+	}
+
+	if environmentsOverride != nil {
+		params["environments"] = environmentsOverride
 	}
 
 	if modelOverride != nil {

@@ -338,3 +338,10 @@ func WithCodexHome(path string) Option {
 		o.CodexHome = path
 	}
 }
+
+// WithExclusiveSDKTools removes native tools and inherited external MCP servers
+// from the model's catalog. Only tools registered through WithSDKTools remain.
+// This requires the qualified Codex 0.146.1 release and is supported in app-server mode.
+func WithExclusiveSDKTools() Option {
+	return func(o *CodexAgentOptions) { o.ExclusiveSDKTools = true }
+}

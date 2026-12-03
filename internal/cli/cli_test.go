@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 
@@ -1006,6 +1007,28 @@ func TestBuildExecArgs_AlwaysContainsBaseFlags(t *testing.T) {
 			require.Contains(t, args, `approval_policy="on-request"`)
 			require.Contains(t, args, "--ephemeral")
 			require.Contains(t, args, "--skip-git-repo-check")
+		})
+	}
+}
+
+func TestExclusiveSDKToolsCLIConfigWinsOverInheritedTools(t *testing.T) {
+	args := BuildAppServerArgs(&config.Options{ExclusiveSDKTools: true})
+	require.Contains(t, args, "mcp_servers={}")
+	require.Contains(t, args, "orchestrator.skills.enabled=false")
+	require.Contains(t, args, "tools.update_plan.enabled=false")
+}
+
+func TestExclusiveSDKToolsRejectsUnqualifiedCLIVersions(t *testing.T) {
+	for _, version := range []string{"0.146.1", "0.171.0", "unknown"} {
+		t.Run(version, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "codex")
+			require.NoError(t, os.WriteFile(path, []byte("#!/bin/sh\nprintf '%s\\n' 'codex-cli "+version+"'\n"), 0700))
+			err := ValidateExclusiveSDKToolsCLI(context.Background(), path)
+			if version == "0.146.1" {
+				require.NoError(t, err)
+			} else {
+				require.Error(t, err)
+			}
 		})
 	}
 }

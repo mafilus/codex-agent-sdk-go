@@ -634,3 +634,13 @@ func TestSession_NeedsInitialization_WithOnUserInput(t *testing.T) {
 func TestMapPermissionToApprovalPolicy_Plan(t *testing.T) {
 	require.Equal(t, "on-request", mapPermissionToApprovalPolicy("plan"))
 }
+
+func TestExclusiveSDKToolsInitializeWithEmptyEnvironment(t *testing.T) {
+	session := NewSession(slog.Default(), nil, &config.Options{ExclusiveSDKTools: true, Config: map[string]string{"features.multi_agent": "true"}})
+	require.True(t, session.NeedsInitialization(), "empty SDK tool catalog must still initialize the restriction")
+	payload := session.buildInitializePayload()
+	require.Equal(t, []any{}, payload["environments"])
+	cfg := payload["config"].(map[string]any)
+	require.Equal(t, false, cfg["features.multi_agent"])
+	require.Equal(t, false, cfg["orchestrator.skills.enabled"])
+}

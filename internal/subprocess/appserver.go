@@ -80,6 +80,12 @@ func (t *AppServerTransport) Start(ctx context.Context) error {
 		return err
 	}
 
+	if t.opts.ExclusiveSDKTools {
+		if err := cli.ValidateExclusiveSDKToolsCLI(ctx, path); err != nil {
+			return err
+		}
+	}
+
 	args := cli.BuildAppServerArgs(t.opts)
 
 	t.log.InfoContext(ctx, "starting codex app-server",

@@ -34,6 +34,10 @@ func ConfigureToolPermissionPolicy(opts *Options) error {
 		return nil
 	}
 
+	if opts.ExclusiveSDKTools && len(opts.MCPServers) > 0 {
+		return fmt.Errorf("WithExclusiveSDKTools cannot be combined with WithMCPServers")
+	}
+
 	if opts.CanUseTool != nil && opts.PermissionPromptToolName != "" {
 		return fmt.Errorf(
 			"can_use_tool callback cannot be used with permission_prompt_tool_name",

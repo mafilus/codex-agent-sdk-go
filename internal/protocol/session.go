@@ -256,6 +256,19 @@ func (s *Session) buildInitializePayload() map[string]any {
 		payload["config"] = cfg
 	}
 
+	if s.options.ExclusiveSDKTools {
+		payload["environments"] = []any{}
+		payload["exclusiveSDKTools"] = true
+		cfg, _ := payload["config"].(map[string]any)
+		if cfg == nil {
+			cfg = make(map[string]any)
+		}
+		for key, value := range config.ExclusiveSDKToolsConfig() {
+			cfg[key] = value
+		}
+		payload["config"] = cfg
+	}
+
 	if s.options.OutputSchema != "" {
 		payload["outputSchema"] = s.options.OutputSchema
 	} else if schema := extractOutputSchema(s.options.OutputFormat); schema != nil {
@@ -429,7 +442,7 @@ func (s *Session) NeedsInitialization() bool {
 		return false
 	}
 
-	return s.options.CanUseTool != nil ||
+	return s.options.ExclusiveSDKTools || s.options.CanUseTool != nil ||
 		s.options.OnUserInput != nil ||
 		len(s.sdkMcpServers) > 0 ||
 		len(s.sdkDynamicTools) > 0

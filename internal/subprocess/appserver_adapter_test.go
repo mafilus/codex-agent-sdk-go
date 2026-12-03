@@ -3,6 +3,7 @@ package subprocess
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"maps"
 	"sync"
@@ -1663,4 +1664,48 @@ func TestAppServerAdapter_UnknownNotification_PassThrough(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("expected pass-through system message for unknown notification")
 	}
+}
+
+func TestBuildInitializeRPCPreservesEmptyEnvironments(t *testing.T) {
+	for _, input := range []map[string]any{{"environments": []any{}}, {"environments": []any{}, "resume": "thread"}, {"environments": []any{}, "resume": "thread", "forkSession": true}} {
+		_, params, _, err := buildInitializeRPC(input)
+		require.NoError(t, err)
+		require.Equal(t, []any{}, params["environments"])
+	}
+}
+
+func TestExclusiveSDKToolsDisablesInheritedMCPBeforeThreadStart(t *testing.T) {
+	mock := newMockAppServerRPC()
+	mock.sendRequestFunc = func(_ context.Context, method string, _ any) (*RPCResponse, error) {
+		if method == "config/read" {
+			return &RPCResponse{Result: json.RawMessage(`{"config":{"mcp_servers":{"inherited":{"command":"unwanted"}}}}`)}, nil
+		}
+		return &RPCResponse{Result: json.RawMessage(`{"thread":{"id":"thread-test"}}`)}, nil
+	}
+	adapter := newTestAdapter(mock)
+	defer func() { close(adapter.done); mock.Close(); adapter.wg.Wait() }()
+	sendControlRequest(t, adapter, mock, "initialize", map[string]any{"exclusiveSDKTools": true, "environments": []any{}})
+	calls := mock.getSentRequests()
+	require.Len(t, calls, 2)
+	require.Equal(t, "config/read", calls[0].Method)
+	require.Equal(t, "thread/start", calls[1].Method)
+	params := calls[1].Params.(map[string]any)
+	require.Equal(t, []any{}, params["environments"])
+	cfg := params["config"].(map[string]any)
+	require.Equal(t, map[string]any{"inherited": map[string]any{"enabled": false}}, cfg["mcp_servers"])
+	require.NotNil(t, adapter.environmentsOverride)
+}
+
+func TestExclusiveSDKToolsRefusesUnreadableConfiguration(t *testing.T) {
+	mock := newMockAppServerRPC()
+	mock.sendRequestFunc = func(context.Context, string, any) (*RPCResponse, error) { return nil, fmt.Errorf("unavailable") }
+	adapter := newTestAdapter(mock)
+	defer func() { close(adapter.done); mock.Close(); adapter.wg.Wait() }()
+	sendControlRequest(t, adapter, mock, "initialize", map[string]any{"exclusiveSDKTools": true, "environments": []any{}})
+	calls := mock.getSentRequests()
+	require.Len(t, calls, 1)
+	require.Equal(t, "config/read", calls[0].Method)
+	message := <-adapter.messages
+	response := message["response"].(map[string]any)
+	require.Equal(t, "error", response["subtype"])
 }
