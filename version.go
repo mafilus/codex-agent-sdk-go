@@ -1,7 +1,7 @@
 package codexsdk
 
 // Version is the SDK version.
-const Version = "0.3.0"
+const Version = "0.3.1"
 
 // MinimumCLIVersion is the minimum required Codex CLI version.
 const MinimumCLIVersion = "0.103.0"

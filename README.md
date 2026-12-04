@@ -24,7 +24,7 @@ Compatibility constants are defined in `version.go`:
 This project is a fork with module path `github.com/mafilus/codex-agent-sdk-go`.
 
 ```bash
-go get github.com/mafilus/codex-agent-sdk-go@v0.3.0
+go get github.com/mafilus/codex-agent-sdk-go@v0.3.1
 ```
 
 For local development, use a replacement in the consuming project's `go.mod`
@@ -467,7 +467,18 @@ fmt.Printf("Session: %s (tokens: %d)\n", stat.Title, stat.TokensUsed)
 ```
 
 `StatSession` reads from the Codex CLI's local SQLite database (`~/.codex/state_5.sqlite`).
-No running CLI instance is required.
+No running CLI instance is required. To use it, your application must register a
+SQLite driver under the `database/sql` driver name `sqlite`, for example:
+
+```go
+import _ "modernc.org/sqlite"
+```
+
+The SDK does not register a SQLite driver automatically. It imports
+`modernc.org/sqlite` only in its tests to create and query fixture databases.
+SQLite is needed only for `StatSession`; model queries and MCP tools do not
+require it. Applications that do not import the driver do not include it in their
+binaries merely by importing the SDK.
 
 ## Error Handling
 

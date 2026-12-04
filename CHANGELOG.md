@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## v0.3.1 - 2026-12-04
+
+- Update the MCP Go SDK to v1.9.0, `golang.org/x/sync` to v0.25.0 and SQLite
+  to v1.64.0, together with the runtime/test dependency refresh.
+- Keep `modernc.org/libc` at v1.80.1, the exact version required by SQLite
+  v1.64.0, following SQLite's documented compatibility constraint.
+- Preserve the Go 1.26.0 minimum.
+- Clarify that only `StatSession` needs SQLite and that applications must
+  explicitly register a driver; ordinary SDK imports do not include the driver
+  in application binaries.
+
 ## v0.3.0 - 2026-12-01
 
 ### Tool controls
