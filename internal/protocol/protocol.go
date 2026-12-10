@@ -387,21 +387,31 @@ func (c *Controller) handleControlRequest(ctx context.Context, msg map[string]an
 			cancel()
 		}()
 
-		payload, err := handler(opCtx, req)
+		handlerCtx := context.Context(opCtx)
+		var receipt *toolResponseContext
+		if subtype == "item_tool/call" {
+			receipt = newToolResponseContext(opCtx)
+			handlerCtx = receipt
+		}
+		responseErr := fmt.Errorf("tool response was not written")
+		if receipt != nil {
+			defer func() { receipt.complete(responseErr) }()
+		}
+		payload, err := handler(handlerCtx, req)
 
-		if opCtx.Err() == context.Canceled {
-			c.sendErrorResponse(ctx, requestID, errors.ErrOperationCancelled.Error())
+		if opCtx.Err() != nil {
+			responseErr = c.sendErrorResponse(ctx, requestID, errors.ErrOperationCancelled.Error())
 
 			return
 		}
 
 		if err != nil {
-			c.sendErrorResponse(ctx, requestID, err.Error())
+			responseErr = c.sendErrorResponse(ctx, requestID, err.Error())
 
 			return
 		}
 
-		c.sendSuccessResponse(ctx, requestID, payload)
+		responseErr = c.sendSuccessResponse(opCtx, requestID, payload)
 	})
 }
 
@@ -410,7 +420,7 @@ func (c *Controller) sendSuccessResponse(
 	ctx context.Context,
 	requestID string,
 	payload map[string]any,
-) {
+) error {
 	resp := &ControlResponse{
 		Type: "control_response",
 		Response: map[string]any{
@@ -424,12 +434,14 @@ func (c *Controller) sendSuccessResponse(
 	if err != nil {
 		c.log.Error("failed to marshal control response", slog.String("error", err.Error()))
 
-		return
+		return fmt.Errorf("marshal control response: %w", err)
 	}
 
 	if err := c.transport.SendMessage(ctx, data); err != nil {
 		c.log.Error("failed to send control response", slog.String("error", err.Error()))
+		return fmt.Errorf("send control response: %w", err)
 	}
+	return nil
 }
 
 // sendErrorResponse sends an error control response.
@@ -437,7 +449,7 @@ func (c *Controller) sendErrorResponse(
 	ctx context.Context,
 	requestID string,
 	errMsg string,
-) {
+) error {
 	resp := &ControlResponse{
 		Type: "control_response",
 		Response: map[string]any{
@@ -451,16 +463,16 @@ func (c *Controller) sendErrorResponse(
 	if err != nil {
 		c.log.Error("failed to marshal error response", slog.String("error", err.Error()))
 
-		return
+		return fmt.Errorf("marshal error response: %w", err)
 	}
 
 	if err := c.transport.SendMessage(ctx, data); err != nil {
-		if ctx.Err() != nil {
-			return
+		if ctx.Err() == nil {
+			c.log.Error("failed to send error response", slog.String("error", err.Error()))
 		}
-
-		c.log.Error("failed to send error response", slog.String("error", err.Error()))
+		return fmt.Errorf("send error response: %w", err)
 	}
+	return nil
 }
 
 // generateRequestID creates a unique request ID using ULID.

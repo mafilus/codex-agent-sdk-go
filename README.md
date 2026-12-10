@@ -85,6 +85,49 @@ bounded process/reader join, then Close the client to finish client resources.
 caused an earlier spontaneous exit. `ContextErr` is observed at OS Wait, not a
 causal attribution. Results contain no argv, environment, stderr or credentials.
 
+### SDK dynamic-tool response write receipt
+
+SDK dynamic-tool handlers registered through `WithSDKTools` receive a context
+implementing the optional `ToolResponseReceipt` interface:
+
+```go
+type ToolResponseReceipt interface {
+    ToolResponseWritten() <-chan error
+}
+```
+
+Discover it with `written, ok := codexsdk.ToolResponseWritten(ctx)`, or a
+structural assertion on the handler context. The returned buffered channel
+receives exactly one result and then closes. A `nil` result confirms that the
+complete tool response finished `Transport.SendMessage`; a serialization,
+cancellation or send failure produces an error. Read with `err, ok := <-written`:
+a closed channel without a result must never be treated as successful delivery.
+Tool business failures may still have a successful response write; this receipt
+does not certify tool success, backend consumption, persistence or process exit.
+
+The handler must return before awaiting its receipt: response serialization and
+writing happen after handler return. Capture the channel and wait in a separate
+goroutine or coordinator. Do not retain the handler context for later work, and
+do not replace this receipt with handler return, `ctx.Done()` or transport EOF.
+Decorating the handler context with a wrapper that exposes only `context.Context`
+methods may hide this optional interface; discover it before wrapping.
+
+Capability discovery leaves `Client` and transport interfaces unchanged:
+
+```go
+capability, ok := client.(interface { SupportsToolResponseReceipt() bool })
+if !ok || !capability.SupportsToolResponseReceipt() {
+    // Refuse operations that require the native response write boundary.
+}
+```
+
+The concrete SDK client advertises this capability. With the SDK-owned app-server
+transport, the receipt follows the full JSON-RPC response write to the native
+pipe. An absent native request correlation or a partial frame is an error.
+Cancellation during a native write retires that transport, as for outgoing RPCs.
+With a custom transport, the receipt certifies its `SendMessage` result; that
+transport is responsible for making success mean a complete write.
+
 ### Streaming input ownership
 
 Use `MessagesFromChannelContext(ctx, input)` for input channels that may remain

@@ -17,6 +17,13 @@
 // explicit Stop/Close may discard pending events. Close remains unbounded by
 // caller context. See ProcessLifecycleProvider for optional capability discovery.
 //
+// SDK dynamic-tool handler contexts optionally implement ToolResponseReceipt.
+// ToolResponseWritten discovers a channel containing exactly one response write
+// result followed by close. Handlers must return before awaiting the result;
+// callback return, context cancellation and EOF are not successful-write proof.
+// The concrete client advertises SupportsToolResponseReceipt without extending
+// Client. See README.md for transport boundaries and custom transport limits.
+//
 // # Basic Usage
 //
 // For simple, one-shot queries, use the Query function:

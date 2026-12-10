@@ -21,6 +21,10 @@ Shared repository instructions for coding agents.
 - Optional process lifecycle: `Client.(ProcessLifecycleProvider)` after Start;
   SDK owns one app-server --stdio process and one OS Wait. See README.md and
   the public ProcessLifecycle API documentation.
+- Optional dynamic-tool response write boundary: handler context implements
+  `ToolResponseReceipt`; discover with `ToolResponseWritten(ctx)` before wrapping
+  the context. Await the receipt only after returning from the handler.
+  Concrete clients advertise `SupportsToolResponseReceipt()` without extending Client.
 - Cancellable channel input: `MessagesFromChannelContext(ctx, input)`; cancel
   the producer context when leaving a query early.
 

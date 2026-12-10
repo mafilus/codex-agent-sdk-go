@@ -127,7 +127,7 @@ func (a *AppServerAdapter) SendMessage(ctx context.Context, data []byte) error {
 	case "control_request":
 		return a.handleControlRequest(ctx, raw)
 	case "control_response":
-		return a.handleControlResponse(raw)
+		return a.handleControlResponse(ctx, raw)
 	case "user":
 		return a.handleUserMessage(ctx, raw)
 	default:
@@ -724,14 +724,17 @@ func mapMCPAuthStatus(authStatus string) string {
 // handleControlResponse translates an outgoing control_response (from
 // Controller to server) back into a JSON-RPC response for the inner
 // transport. This handles hook/MCP callback responses.
-func (a *AppServerAdapter) handleControlResponse(raw map[string]any) error {
+func (a *AppServerAdapter) handleControlResponse(ctx context.Context, raw map[string]any) error {
 	responseData, _ := raw["response"].(map[string]any)
 	if responseData == nil {
-		return nil
+		return fmt.Errorf("control response missing payload")
 	}
 
 	requestID, _ := responseData["request_id"].(string)
 	if requestID == "" {
+		return fmt.Errorf("control response missing request identity")
+	}
+	if responseData["subtype"] == "cancel_acknowledgment" {
 		return nil
 	}
 
@@ -745,7 +748,7 @@ func (a *AppServerAdapter) handleControlResponse(raw map[string]any) error {
 	a.mu.Unlock()
 
 	if !ok {
-		return nil
+		return fmt.Errorf("control response has no pending native request")
 	}
 
 	payload, _ := responseData["response"].(map[string]any)
@@ -769,7 +772,19 @@ func (a *AppServerAdapter) handleControlResponse(raw map[string]any) error {
 		result = json.RawMessage(`{}`)
 	}
 
-	return a.inner.SendResponse(rpcID, result, rpcErr)
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if writer, ok := a.inner.(interface {
+		SendResponseContext(context.Context, int64, json.RawMessage, *RPCError) error
+	}); ok {
+		return writer.SendResponseContext(ctx, rpcID, result, rpcErr)
+	}
+	err := a.inner.SendResponse(rpcID, result, rpcErr)
+	if err != nil {
+		return err
+	}
+	return ctx.Err()
 }
 
 // handleUserMessage translates an outgoing user message into a turn/start
