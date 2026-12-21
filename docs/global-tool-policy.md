@@ -1,9 +1,15 @@
 # Global tool policy
 
-Status: **BLOCKED for usable inference with the standard Codex CLI.**
+Status: **WithToolAllowlist remains blocked for the general global policy below.**
 Verified against the SDK sources and upstream Codex `rust-v0.171.0` sources on
 2026-12-01. The SDK's scoped availability filters do not satisfy global tool
 disablement.
+
+CLI 0.179.0 also supplies a narrower isolated dynamic-only mode. The restored
+[WithExclusiveSDKTools](exclusive-sdk-tools.md) uses it for application-owned SDK
+tools, including usable inference with an empty SDK set. It excludes every
+native/backend tool rather than selecting arbitrary native tools. This does not
+change the `WithToolAllowlist` API or its startup guard described below.
 
 Individual stock-backend switches are implemented separately as
 `WithDisabledNativeTools`; see [native controls](native-tool-controls.md).

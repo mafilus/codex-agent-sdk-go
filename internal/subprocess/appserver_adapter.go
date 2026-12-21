@@ -225,6 +225,20 @@ func (a *AppServerAdapter) handleInitialize(
 		a.injectErrorControlResponse(requestID, err.Error())
 		return nil
 	}
+	if a.options != nil && a.options.ExclusiveSDKTools {
+		params["isolatedDynamicTools"] = true
+		params["ephemeral"] = true
+		params["environments"] = []any{}
+		params["baseInstructions"] = ""
+		if _, present := params["developerInstructions"]; !present {
+			params["developerInstructions"] = ""
+		}
+		// Keep compatibility-only permission fields inside the SDK. No backend
+		// tool policy, tool list or native user-interaction channel is requested.
+		for _, key := range []string{"tools", "allowedTools", "disallowedTools", "mcpServers", "permissionPromptToolName"} {
+			delete(params, key)
+		}
+	}
 
 	resp, err := a.inner.SendRequest(ctx, method, params)
 	if err != nil {
@@ -250,6 +264,13 @@ func (a *AppServerAdapter) handleInitialize(
 				a.threadID = tid
 				a.mu.Unlock()
 			}
+		}
+	}
+	if a.options != nil && a.options.ExclusiveSDKTools {
+		applied, ok := responsePayload["isolatedDynamicTools"].(bool)
+		if !ok || !applied || extractThreadID(responsePayload) == "" {
+			a.injectErrorControlResponse(requestID, "exclusive SDK tools isolation was not acknowledged by the backend; no prompt was sent")
+			return nil
 		}
 	}
 
@@ -447,6 +468,10 @@ func (a *AppServerAdapter) handleSetPermissionMode(
 	requestData map[string]any,
 ) error {
 	mode, _ := requestData["mode"].(string)
+	if a.options != nil && a.options.ExclusiveSDKTools && mode == permissionModePlan {
+		a.injectErrorControlResponse(requestID, "native plan mode is incompatible with exclusive SDK tools")
+		return nil
+	}
 
 	approvalPolicy, sandboxPolicy, err := permissionModeToTurnOverrides(mode)
 	if err != nil {
@@ -528,11 +553,11 @@ func (a *AppServerAdapter) handleSetModel(
 }
 
 func (a *AppServerAdapter) handleMCPStatus(ctx context.Context, requestID string) error {
-	if a.options != nil && (a.options.MCPServerAllowlist != nil || a.options.MCPToolAllowlist != nil) {
+	if a.options != nil && (a.options.ExclusiveSDKTools || a.options.MCPServerAllowlist != nil || a.options.MCPToolAllowlist != nil) {
 		// On the minimum supported CLI this RPC creates a separate MCP snapshot
 		// from process-wide configuration, ignoring thread/start overrides. It
 		// can start excluded servers, so never issue it under an allowlist.
-		a.injectErrorControlResponse(requestID, "MCP status is unsupported with MCP allowlists: the CLI status RPC may start servers outside the thread policy")
+		a.injectErrorControlResponse(requestID, "MCP status is unsupported with exclusive SDK tools or MCP allowlists: the CLI status RPC may start servers outside the thread policy")
 		return nil
 	}
 	resp, err := a.inner.SendRequest(ctx, "mcpServerStatus/list", map[string]any{})

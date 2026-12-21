@@ -36,6 +36,7 @@ type Session struct {
 
 	initMu               sync.RWMutex
 	initializationResult map[string]any
+	exclusiveReady       bool
 }
 
 type mcpToolBinding struct {
@@ -70,7 +71,7 @@ func (s *Session) RegisterHandlers() {
 
 // RegisterMCPServers extracts and registers SDK MCP servers from options.
 func (s *Session) RegisterMCPServers() {
-	if s.options == nil || s.options.MCPServers == nil {
+	if s.options == nil || s.options.ExclusiveSDKTools || s.options.MCPServers == nil {
 		return
 	}
 
@@ -125,6 +126,7 @@ func (s *Session) Initialize(ctx context.Context) error {
 
 	s.initMu.Lock()
 	s.initializationResult = resp.Payload()
+	s.exclusiveReady = true
 	s.initMu.Unlock()
 
 	return nil
@@ -432,7 +434,7 @@ func (s *Session) NeedsInitialization() bool {
 		return false
 	}
 
-	return s.options.CanUseTool != nil ||
+	return s.options.ExclusiveSDKTools || s.options.CanUseTool != nil ||
 		s.options.SDKToolAllowlist != nil ||
 		s.options.OnUserInput != nil ||
 		len(s.sdkMcpServers) > 0 ||
@@ -467,6 +469,14 @@ func (s *Session) HandleDynamicToolCall(
 	ctx context.Context,
 	req *ControlRequest,
 ) (map[string]any, error) {
+	if s.options != nil && s.options.ExclusiveSDKTools {
+		s.initMu.RLock()
+		ready := s.exclusiveReady
+		s.initMu.RUnlock()
+		if !ready {
+			return deniedToolResponse("exclusive SDK tools initialization has not completed"), nil
+		}
+	}
 	select {
 	case <-ctx.Done():
 		return nil, ctx.Err()
@@ -489,6 +499,9 @@ func (s *Session) HandleDynamicToolCall(
 			return deniedToolResponse(denied.Message), nil
 		}
 		return s.executeDynamicTool(ctx, tool, updated)
+	}
+	if s.options != nil && s.options.ExclusiveSDKTools {
+		return deniedToolResponse("tool is not a registered SDK tool"), nil
 	}
 
 	// Fall back to MCP server lookup for mcp__<server>__<tool> names.
@@ -691,6 +704,9 @@ func (s *Session) HandleRequestUserInput(
 	ctx context.Context,
 	req *ControlRequest,
 ) (map[string]any, error) {
+	if s.options != nil && s.options.ExclusiveSDKTools {
+		return nil, fmt.Errorf("native user input is disabled by exclusive SDK tools")
+	}
 	select {
 	case <-ctx.Done():
 		return nil, ctx.Err()
@@ -790,6 +806,9 @@ func (s *Session) HandleCanUseTool(
 	ctx context.Context,
 	req *ControlRequest,
 ) (map[string]any, error) {
+	if s.options != nil && s.options.ExclusiveSDKTools {
+		return map[string]any{"decision": "decline"}, nil
+	}
 	select {
 	case <-ctx.Done():
 		return nil, ctx.Err()

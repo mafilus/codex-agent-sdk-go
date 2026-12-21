@@ -81,8 +81,9 @@ func TestPlanMode_UserInputCallback(t *testing.T) {
 	}
 
 	err = client.Query(ctx,
-		`Use the request_user_input tool to ask me to choose between: Go, Rust, Python. `+
-			`Then tell me which one I selected.`)
+		`Use the structured user-input tool request_user_input (message_user.request_user_input on namespaced CLIs) `+
+			`to ask me to choose between Go, Rust, Python. Discover the tool if needed. `+
+			`Invoke the tool instead of asking the question in ordinary assistant text. Then tell me which one I selected.`)
 	require.NoError(t, safeLiveError(err), "Query should succeed")
 
 	var gotResult bool
@@ -173,7 +174,9 @@ func TestPlanMode_StartWithPrompt(t *testing.T) {
 	defer client.Close()
 
 	err := client.StartWithPrompt(ctx,
-		`Use the request_user_input tool to ask me a yes/no question. Then confirm my answer.`,
+		`Use the structured user-input tool request_user_input (message_user.request_user_input on namespaced CLIs) `+
+			`to ask me a yes/no question. Discover the tool if needed. `+
+			`Invoke the tool instead of asking the question in ordinary assistant text. Then confirm my answer.`,
 		codexsdk.WithOnUserInput(userInputCallback),
 		codexsdk.WithCanUseTool(permissionCallback),
 		codexsdk.WithPermissionMode("plan"),

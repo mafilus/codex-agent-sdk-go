@@ -13,6 +13,15 @@ It provides:
 - [Codex CLI](https://github.com/openai/codex) v0.103.0+ in `PATH`
 
 Individual native-tool disable controls require Codex CLI v0.171.0+.
+`WithExclusiveSDKTools()` requires exactly the qualified CLI 0.179.0 and exposes
+only registered SDK tools, with an acknowledged engine isolation policy. See
+[exclusive SDK tools](docs/exclusive-sdk-tools.md) for restrictions and tests.
+
+Codex CLI **0.179.0** is the current compatibility candidate. See the
+[candidate qualification procedure](docs/compatibility-codex-0.179.0.md) for
+the tested scope, executable pinning and separate local/live acceptance gates.
+The minimum version is unchanged; a minimum-version check is not a qualification
+of every newer CLI or model.
 
 Compatibility constants are defined in `version.go`:
 
@@ -24,7 +33,7 @@ Compatibility constants are defined in `version.go`:
 This project is a fork with module path `github.com/mafilus/codex-agent-sdk-go`.
 
 ```bash
-go get github.com/mafilus/codex-agent-sdk-go@v0.3.1
+go get github.com/mafilus/codex-agent-sdk-go@v0.4.0
 ```
 
 For local development, use a replacement in the consuming project's `go.mod`
@@ -310,6 +319,7 @@ Options are backend-dependent. Unsupported combinations fail fast with `ErrUnsup
 | `WithTools(...)` / `WithAllowedTools(...)` / `WithDisallowedTools(...)` | Legacy SDK permission emulation; does not remove all native tools |
 | `WithToolAllowlist(names...)` | Request a global policy over every tool; current CLI backends reject startup because they cannot enforce it |
 | `WithDisabledNativeTools(names...)` | Disable named native tools/families using real Codex configuration switches (CLI 0.171.0+) |
+| `WithExclusiveSDKTools()` | Only application-registered SDK tools; excludes all backend tools and inherited instructions/MCP; requires acknowledged isolation on exactly CLI 0.179.0 |
 | `WithPermissionPromptToolName("stdio")` | Permission prompt tool name |
 | `WithMCPServers(...)` | Register MCP servers |
 | `WithSDKTools(tools...)` | Register SDK-defined tools via `NewTool` (uses `dynamicTools` API) |
@@ -546,6 +556,10 @@ go run ./examples/query_stream
 ```
 
 ## Build and Test
+
+Use `make test-offline` for the default suite when a real Codex installation is
+present. Some historical tests discover `codex` from `PATH`; the offline target
+selects the repository's synthetic process so they need no account or backend.
 
 ```bash
 go build ./...

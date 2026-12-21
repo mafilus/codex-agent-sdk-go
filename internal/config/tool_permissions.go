@@ -44,6 +44,17 @@ func ConfigureToolPermissionPolicy(opts *Options) error {
 	if err := ValidateNativeToolOptions(opts); err != nil {
 		return err
 	}
+	if opts.ExclusiveSDKTools {
+		if opts.Transport != nil || len(opts.MCPServers) > 0 {
+			return fmt.Errorf("%w: exclusive SDK tools require the built-in app-server transport and cannot be combined with WithMCPServers", sdkerrors.ErrUnsupportedOption)
+		}
+		if opts.Resume != "" || opts.ContinueConversation || opts.ForkSession {
+			return fmt.Errorf("%w: exclusive SDK tools require a fresh isolated session", sdkerrors.ErrUnsupportedOption)
+		}
+		if opts.PermissionMode == "plan" {
+			return fmt.Errorf("%w: native plan mode is incompatible with exclusive SDK tools", sdkerrors.ErrUnsupportedOption)
+		}
+	}
 	if (opts.SDKToolAllowlist != nil || opts.MCPServerAllowlist != nil || opts.MCPToolAllowlist != nil) &&
 		(opts.Resume != "" || opts.ContinueConversation || opts.ForkSession) {
 		// Codex can restore dynamic tool definitions from persisted history, and

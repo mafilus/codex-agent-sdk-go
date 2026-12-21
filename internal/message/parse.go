@@ -106,6 +106,22 @@ func parseCodexItemEvent(log *slog.Logger, data map[string]any) (Message, error)
 		}, nil
 	}
 
+	// These exec items describe lifecycle facts, not assistant text or an SDK
+	// tool invocation. Keep their event envelope, including item/turn identifiers
+	// and agent state, instead of converting them into empty text blocks.
+	switch event.Item.Type {
+	case ItemTypeFunctionCallOutput, ItemTypeHookPrompt, ItemTypeSubAgentActivity, ItemTypeCollabToolCall:
+		return &SystemMessage{
+			Type:    "system",
+			Subtype: string(event.Type) + "." + string(event.Item.Type),
+			Data:    data,
+		}, nil
+	case ItemTypeError:
+		if event.Item.Severity == "warning" {
+			return &SystemMessage{Type: "system", Subtype: "warning", Data: data}, nil
+		}
+	}
+
 	// Defense-in-depth: suppress non-completed agent_message events that
 	// reach the parser (e.g. item.updated deltas from custom transports or
 	// exec backend). Only item.completed agent_message events produce an
@@ -136,6 +152,13 @@ func convertCodexItem(item *CodexItem, eventType EventType) *AssistantMessage {
 	}
 
 	switch item.Type {
+	case ItemTypeToolCall:
+		// Codex deliberately omits raw inputs and outputs on generic attempts.
+		// Completion does not provide a result to synthesize here.
+		msg.Content = []ContentBlock{&ToolUseBlock{
+			Type: BlockTypeToolUse, ID: item.ID, Name: item.Tool, Input: map[string]any{},
+		}}
+
 	case ItemTypeAgentMessage:
 		msg.Content = []ContentBlock{
 			&TextBlock{Type: BlockTypeText, Text: item.Text},

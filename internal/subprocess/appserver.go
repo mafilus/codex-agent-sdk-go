@@ -86,6 +86,9 @@ func (t *AppServerTransport) Start(ctx context.Context) error {
 	if err = cli.ValidateNativeToolVersion(ctx, path, t.opts); err != nil {
 		return err
 	}
+	if err = cli.ValidateExclusiveSDKToolsCLI(ctx, path, t.opts); err != nil {
+		return err
+	}
 
 	args := append(cli.BuildAppServerArgs(t.opts), nativeArgs...)
 
@@ -173,7 +176,7 @@ func (t *AppServerTransport) initialize(ctx context.Context) error {
 		},
 		"clientInfo": map[string]string{
 			"name":    "github.com/mafilus/codex-agent-sdk-go",
-			"version": "0.3.1",
+			"version": "0.4.0",
 		},
 	}
 

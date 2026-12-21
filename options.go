@@ -155,6 +155,17 @@ func WithToolAllowlist(names ...string) Option {
 	}
 }
 
+// WithExclusiveSDKTools exposes only tools registered with WithSDKTools, using
+// an engine-enforced isolated session on qualified Codex CLI 0.179.0. No native
+// tools (including exec, wait, apply_patch or clock), inherited MCP, plugins or
+// discovery wrappers are exposed. An empty SDK set permits tool-free inference.
+// Requires a fresh ephemeral session and the built-in app-server transport.
+// Direct WithMCPServers is unsupported; callers can retain their own MCP bridge
+// behind SDK tools. Missing backend acknowledgment aborts initialization.
+func WithExclusiveSDKTools() Option {
+	return func(o *CodexAgentOptions) { o.ExclusiveSDKTools = true }
+}
+
 // WithSDKToolAllowlist restricts SDK dynamic tools to exact names. Calling it
 // without names disables all SDK tools. Omit it to preserve existing behavior.
 // Requires a new session. This filters advertisement and dispatch, independently

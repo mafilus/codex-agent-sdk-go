@@ -57,6 +57,8 @@ var optionCapabilities = []OptionCapability{
 	{Field: "Effort", OptionName: "WithEffort", Exec: SupportUnsupported, AppServer: SupportSupported},
 	{Field: "MCPServers", OptionName: "WithMCPServers", Exec: SupportSupported, AppServer: SupportSupported},
 	{Field: "SDKTools", OptionName: "WithSDKTools", Exec: SupportUnsupported, AppServer: SupportSupported},
+	{Field: "ExclusiveSDKTools", OptionName: "WithExclusiveSDKTools", Exec: SupportUnsupported, AppServer: SupportSupported,
+		Notes: "requires qualified CLI 0.179.0 and an acknowledged isolated dynamic-only ephemeral thread"},
 	{
 		Field: "DisabledNativeTools", OptionName: "WithDisabledNativeTools", Exec: SupportUnsupported, AppServer: SupportSupported,
 		Notes: "requires backend configuration switches from Codex CLI 0.171.0+; version check cannot be skipped",
@@ -167,6 +169,7 @@ func EnabledOptionFields(opts *Options) map[string]bool {
 	set("Effort", opts.Effort != nil)
 	set("MCPServers", len(opts.MCPServers) > 0)
 	set("SDKTools", len(opts.SDKTools) > 0)
+	set("ExclusiveSDKTools", opts.ExclusiveSDKTools)
 	set("DisabledNativeTools", len(opts.DisabledNativeTools) > 0)
 	set("ToolAllowlist", opts.ToolAllowlist != nil)
 	set("SDKToolAllowlist", opts.SDKToolAllowlist != nil)

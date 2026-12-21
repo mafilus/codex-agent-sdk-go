@@ -3,6 +3,10 @@
 Implemented in the SDK using the standard Codex CLI/API, without engine changes.
 Verified on 2026-12-01 against Codex CLI **0.171.0** and its tagged sources.
 
+For a catalogue containing only the application's registered SDK tools, use
+[WithExclusiveSDKTools](exclusive-sdk-tools.md) on qualified CLI 0.179.0. That
+separate engine isolation mode does not depend on enumerating native disables.
+
 ## Usage
 
 Disable selected native tools when starting a client:

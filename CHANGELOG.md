@@ -2,6 +2,45 @@
 
 ## Unreleased
 
+## v0.4.0 - 2026-12-21
+
+- Restore `WithExclusiveSDKTools`, used by Strix's SDK-tool bridge, for exactly
+  qualified Codex 0.179.0. Require an acknowledged isolated ephemeral thread with
+  empty environments and explicit instructions. Exclude all backend tools,
+  discovery/Code Mode wrappers, inherited instructions and backend MCP startup.
+  Preserve application SDK tools and their existing authorization callbacks.
+- Reject unqualified versions, custom transports, restored sessions, direct MCP
+  server configuration and native plan mode under exclusive SDK tools. Block
+  process-wide MCP status and unsolicited native approval/user-input requests;
+  do not dispatch SDK calls before initialization. The global whitelist mode is
+  unchanged. Add real-engine catalogue and forced-call regression checks.
+
+- Prepare Codex CLI 0.179.0 as a compatibility candidate, with a reproducible
+  qualification runner recording exact source/binary hashes, race checks,
+  controlled real-CLI tests, lint and optional live model tests. Keep the
+  general CLI minimum at 0.103.0 and the Go minimum at 1.26.0.
+- Add an isolated Linux x86_64 preparation recipe with pinned archive hashes
+  for both the CLI and its Code Mode host. Check the companion before
+  qualification and record its identity; Luna 6 needs it for tool execution.
+- Project generic exec `tool_call` items as tool attempts with their tool name
+  and provenance, without inventing arguments or a result. Preserve supplied
+  function outputs, hooks, subagent activity and collaboration state as system
+  lifecycle messages instead of empty assistant text.
+- Preserve exec diagnostics marked `severity="warning"` as system warnings;
+  legacy and unrecognized error severities retain their error behavior.
+- Clarify live plan-mode prompts for namespaced structured user-input tools;
+  retain the actual callback, selected-answer and terminal-response assertions.
+- Check distinct terminal turn IDs in live two-turn qualification, retain safe
+  synthetic-token mismatch diagnostics and independently verify CLI context
+  transport with a local Responses fixture.
+
+- Validation: the offline race suite, controlled Codex 0.179.0 isolation and
+  transport checks, opt-in boundaries and both lint configurations passed.
+  The latest complete live-model campaign remains failed on exact token recall
+  across two turns, despite later focused passes and verified context transport.
+  The cause remains unresolved; this release does not claim complete live-model
+  qualification or compatibility with untested newer CLI versions.
+
 ## v0.3.1 - 2026-12-04
 
 - Update the MCP Go SDK to v1.9.0, `golang.org/x/sync` to v0.25.0 and SQLite

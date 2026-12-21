@@ -65,6 +65,16 @@ const (
 	ItemTypeFileChange ItemType = "file_change"
 	// ItemTypeMCPToolCall is a Model Context Protocol tool invocation.
 	ItemTypeMCPToolCall ItemType = "mcp_tool_call"
+	// ItemTypeToolCall is an exec tool attempt without arguments or output.
+	ItemTypeToolCall ItemType = "tool_call"
+	// ItemTypeFunctionCallOutput is a supplied result, not a new invocation.
+	ItemTypeFunctionCallOutput ItemType = "function_call_output"
+	// ItemTypeHookPrompt reports hook lifecycle activity.
+	ItemTypeHookPrompt ItemType = "hook_prompt"
+	// ItemTypeSubAgentActivity reports subagent lifecycle activity.
+	ItemTypeSubAgentActivity ItemType = "sub_agent_activity"
+	// ItemTypeCollabToolCall reports a collaboration tool and its agent states.
+	ItemTypeCollabToolCall ItemType = "collab_tool_call"
 	// ItemTypeWebSearch is a web search operation.
 	ItemTypeWebSearch ItemType = "web_search"
 	// ItemTypeTodoList is a todo list update.
@@ -102,8 +112,9 @@ type CodexItem struct {
 	// todo_list
 	Items []TodoItem `json:"items,omitempty"`
 
-	// error
-	Message string `json:"message,omitempty"`
+	// error; severity="warning" is informational rather than an assistant error.
+	Message  string `json:"message,omitempty"`
+	Severity string `json:"severity,omitempty"`
 }
 
 // FileChange represents a single file modification.

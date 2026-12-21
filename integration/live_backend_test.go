@@ -145,6 +145,20 @@ func TestLiveBackendS04TwoTurns(t *testing.T) {
 	require.NoError(t, safeLiveError(client.Query(ctx, "What token did I ask you to remember? Reply with that token only. Do not use tools.")))
 	text, second := collectLiveResponse(t, client.ReceiveResponse(ctx))
 	require.True(t, first.SessionID == second.SessionID, "both turns must use the same session")
+	require.NotNil(t, first.Origin)
+	require.NotNil(t, second.Origin)
+	require.NotEmpty(t, first.Origin.TurnID)
+	require.NotEmpty(t, second.Origin.TurnID)
+	require.NotEqual(t, first.Origin.TurnID, second.Origin.TurnID, "a second response must not reuse the first terminal event")
+	if !strings.Contains(text, token) {
+		// Only synthetic probe tokens and structural identifiers are diagnostic
+		// fields. Do not copy arbitrary model text or backend errors into logs.
+		t.Logf("recall expected=%s observed_probe_tokens=%q first_turn=%s second_turn=%s text_bytes=%d empty=%t initial_ack=%t case_insensitive_match=%t",
+			token, regexp.MustCompile(`sdkprobe[0-9a-f]{32}`).FindAllString(text, -1),
+			first.Origin.TurnID, second.Origin.TurnID, len(text), strings.TrimSpace(text) == "",
+			strings.TrimSpace(text) == "OK" || strings.TrimSpace(text) == "OKOK",
+			strings.Contains(strings.ToLower(text), strings.ToLower(token)))
+	}
 	require.True(t, strings.Contains(text, token), "second turn did not retain the first turn's token")
 }
 

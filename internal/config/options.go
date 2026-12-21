@@ -107,6 +107,10 @@ type Options struct {
 	// dispatched via item/tool/call RPC using plain tool names.
 	SDKTools []*DynamicTool
 
+	// ExclusiveSDKTools permits only registered dynamic SDK tools. Requires
+	// qualified Codex 0.179.0 and an acknowledged isolated ephemeral thread.
+	ExclusiveSDKTools bool
+
 	// ToolAllowlist is an exact availability policy over ALL tools, including
 	// native Codex tools, SDK tools, MCP, plugins and hosted tools. Nil leaves
 	// this policy unset; an empty non-nil slice permits no tools.
