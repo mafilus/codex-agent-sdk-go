@@ -68,6 +68,7 @@ func runExclusiveFixture(t *testing.T, cli, mode, api string, withTool bool, for
 	marker := filepath.Join(workspace, "native-write-forbidden")
 	mcpMarker := filepath.Join(home, "inherited-mcp-started")
 	var requests atomic.Int32
+	var written <-chan error
 	var handlerCalls, nativeInputCalls, permissionCalls atomic.Int32
 	var mu sync.Mutex
 	var inventories [][]string
@@ -204,8 +205,15 @@ args = ["-c", %q]
 	}
 	if withTool {
 		options = append(options, codexsdk.WithAllowedTools("contract_echo"), codexsdk.WithSDKTools(codexsdk.NewTool("contract_echo", "Runtime bridge tool", map[string]any{"type": "object", "properties": map[string]any{}},
-			func(context.Context, map[string]any) (map[string]any, error) {
+			func(ctx context.Context, _ map[string]any) (map[string]any, error) {
 				handlerCalls.Add(1)
+				receipt, ok := codexsdk.ToolResponseWritten(ctx)
+				if !ok {
+					t.Error("missing SDK tool response receipt")
+				}
+				mu.Lock()
+				written = receipt
+				mu.Unlock()
 				return map[string]any{"proof": "runtime-handler-result"}, nil
 			})))
 	}
@@ -282,6 +290,20 @@ args = ["-c", %q]
 	}
 	if withTool {
 		require.EqualValues(t, 1, handlerCalls.Load())
+		require.NotNil(t, written)
+		select {
+		case err, ok := <-written:
+			require.True(t, ok)
+			require.NoError(t, err)
+		case <-time.After(time.Second):
+			t.Fatal("missing response write result")
+		}
+		select {
+		case _, ok := <-written:
+			require.False(t, ok, "duplicate response write result")
+		case <-time.After(time.Second):
+			t.Fatal("response receipt did not close")
+		}
 		require.EqualValues(t, 1, permissionCalls.Load())
 		require.Contains(t, strings.Join(subsequentInputs, "\n"), "runtime-handler-result")
 	} else {

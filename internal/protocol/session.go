@@ -618,6 +618,7 @@ func (s *Session) executeDynamicTool(
 
 	data, err := json.Marshal(result)
 	if err != nil {
+		recordToolResponseFailure(ctx, fmt.Errorf("marshal tool result: %w", err))
 		return map[string]any{
 			"success": false,
 			"contentItems": []map[string]any{{

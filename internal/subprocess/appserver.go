@@ -176,7 +176,7 @@ func (t *AppServerTransport) initialize(ctx context.Context) error {
 		},
 		"clientInfo": map[string]string{
 			"name":    "github.com/mafilus/codex-agent-sdk-go",
-			"version": "0.4.0",
+			"version": "0.5.0",
 		},
 	}
 
@@ -285,6 +285,12 @@ func (t *AppServerTransport) SendResponse(
 	result json.RawMessage,
 	rpcErr *RPCError,
 ) error {
+	return t.SendResponseContext(context.Background(), id, result, rpcErr)
+}
+
+// SendResponseContext writes one complete native response under its request's
+// cancellation. Cancellation during a write retires the transport, as for RPCs.
+func (t *AppServerTransport) SendResponseContext(ctx context.Context, id int64, result json.RawMessage, rpcErr *RPCError) error {
 	resp := &RPCResponse{
 		JSONRPC: "2.0",
 		ID:      id,
@@ -292,7 +298,7 @@ func (t *AppServerTransport) SendResponse(
 		Error:   rpcErr,
 	}
 
-	return t.writeMessage(resp)
+	return t.writeMessageContext(ctx, resp)
 }
 
 // IsReady reports whether the transport has completed the initialize handshake.
@@ -355,13 +361,16 @@ func (t *AppServerTransport) writeMessageContext(ctx context.Context, msg any) e
 		close(cancelDone)
 	})
 	data = append(data, '\n')
-	_, err = stdin.Write(data)
+	written, err := stdin.Write(data)
 	if !stopCancel() {
 		<-cancelDone
 		return ctx.Err()
 	}
 	if err != nil {
 		return fmt.Errorf("writing to stdin: %w", err)
+	}
+	if written != len(data) {
+		return fmt.Errorf("writing to stdin: %w", io.ErrShortWrite)
 	}
 	return nil
 }

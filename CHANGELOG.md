@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## v0.5.0 - 2026-12-31
+
+- Add optional per-call write receipts for dynamic SDK tools via
+  `ToolResponseWritten(ctx)`. Return from the handler before waiting.
+  A successful native write confirms the complete response frame was written
+  to the pipe. It does not confirm backend processing or task completion.
+- Preserve the exclusive SDK tool boundary for Codex 0.179.0 and verify the
+  receipt alongside tool authorization and model-visible output.
+
 ## v0.4.0 - 2026-12-21
 
 - Restore `WithExclusiveSDKTools`, used by Strix's SDK-tool bridge, for exactly
