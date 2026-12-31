@@ -8,9 +8,9 @@ import (
 // toolResponseContext is a per-invocation context decorator, not a retained
 // operation context. The handler may retain its receipt channel after returning.
 type toolResponseContext struct {
-	context.Context
-	written chan error
-	failure error
+	context.Context //nolint:containedctx // Decorate the handler context for one invocation.
+	written         chan error
+	failure         error
 }
 
 func newToolResponseContext(ctx context.Context) *toolResponseContext {

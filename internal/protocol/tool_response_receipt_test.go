@@ -25,7 +25,7 @@ type receiptTransport struct {
 func (transport *receiptTransport) SendMessage(ctx context.Context, data []byte) error {
 	var envelope struct {
 		Response struct {
-			RequestID string `json:"request_id"`
+			RequestID string `json:"request_id"` //nolint:tagliatelle // Protocol field name.
 		} `json:"response"`
 	}
 	if err := json.Unmarshal(data, &envelope); err != nil {
@@ -100,9 +100,13 @@ func TestToolResponseReceiptWaitsForCompleteSend(t *testing.T) {
 			session := NewSession(slog.Default(), controller, &config.Options{AllowedTools: []string{"probe"}, SDKTools: []*config.DynamicTool{{Name: "probe", Handler: func(ctx context.Context, input map[string]any) (map[string]any, error) {
 				receipt, ok := ctx.(interface{ ToolResponseWritten() <-chan error })
 				if !ok {
-					t.Error("handler context lacks public structural receipt")
+					return nil, errors.New("handler context lacks public structural receipt")
 				}
-				observations <- receiptObservation{id: input["id"].(string), written: receipt.ToolResponseWritten()}
+				id, ok := input["id"].(string)
+				if !ok {
+					return nil, errors.New("missing tool input id")
+				}
+				observations <- receiptObservation{id: id, written: receipt.ToolResponseWritten()}
 				if mode == "tool-result-marshal" {
 					return map[string]any{"invalid": func() {}}, nil
 				}
@@ -154,7 +158,10 @@ func TestToolResponseReceiptCorrelatesConcurrentRequests(t *testing.T) {
 	controller := NewController(slog.Default(), transport)
 	observations := make(chan receiptObservation, 2)
 	controller.RegisterHandler("item_tool/call", func(ctx context.Context, request *ControlRequest) (map[string]any, error) {
-		receipt := ctx.(interface{ ToolResponseWritten() <-chan error })
+		receipt, ok := ctx.(interface{ ToolResponseWritten() <-chan error })
+		if !ok {
+			return nil, errors.New("missing handler response receipt")
+		}
 		observations <- receiptObservation{id: request.RequestID, written: receipt.ToolResponseWritten()}
 		return map[string]any{"id": request.RequestID}, nil
 	})
@@ -185,7 +192,11 @@ func TestToolResponseReceiptControlMarshalFailureCompletes(t *testing.T) {
 	controller := NewController(slog.Default(), transport)
 	observations := make(chan (<-chan error), 1)
 	controller.RegisterHandler("item_tool/call", func(ctx context.Context, _ *ControlRequest) (map[string]any, error) {
-		observations <- ctx.(interface{ ToolResponseWritten() <-chan error }).ToolResponseWritten()
+		receipt, ok := ctx.(interface{ ToolResponseWritten() <-chan error })
+		if !ok {
+			return nil, errors.New("missing handler response receipt")
+		}
+		observations <- receipt.ToolResponseWritten()
 		return map[string]any{"unencodable": make(chan int)}, nil
 	})
 	t.Cleanup(controller.Stop)

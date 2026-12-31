@@ -6,8 +6,8 @@ import (
 )
 
 type publicReceiptContext struct {
-	context.Context
-	written <-chan error
+	context.Context //nolint:containedctx // Decorate the handler context for one invocation.
+	written         <-chan error
 }
 
 func (ctx publicReceiptContext) ToolResponseWritten() <-chan error { return ctx.written }

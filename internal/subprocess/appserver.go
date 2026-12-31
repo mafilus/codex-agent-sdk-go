@@ -319,11 +319,6 @@ func (t *AppServerTransport) Close() error {
 	return t.Stop(context.Background())
 }
 
-// writeMessage marshals and writes a JSON-RPC message to stdin.
-func (t *AppServerTransport) writeMessage(msg any) error {
-	return t.writeMessageContext(context.Background(), msg)
-}
-
 // Cancellation before acquiring the gate leaves the stream intact. Once an
 // actual write starts, cancellation shuts down the transport: a partial JSON
 // frame cannot safely be followed by another request.
